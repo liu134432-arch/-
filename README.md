@@ -50,3 +50,7 @@ Charles 的工具入口为 `tools/charles-video-maker/skills/charles-video-maker
 ## 来源
 
 [Lemo-Opuscar by Lemomo (LemoLab)](https://github.com/lemomo-ai/lemo-opuscar) · [风格画廊](https://lemomo-ai.github.io/lemo-opuscar/zh/)。核心代码的 MIT 许可和改动见 NOTICE.txt 与 LICENSES。上游风格文档、示例和第三方材料有各自的许可，详见 [上游声明](https://github.com/lemomo-ai/lemo-opuscar/blob/439b98af08b04400f8fd8a8dd19cd773c0c96532/LICENSE)。本仓库的默认渲染入口不会调用付费 API、自动发布或在线语音服务。
+
+## 真人口播音效
+
+[音效配置与使用](sound/README.md) 提供中文试听、标签检索、动画与字幕落点、可回改混音和独立原声版。SFX Kit、Slip Sound 和 Free SFX Library 按固定提交引用。只需核心库时按说明单独初始化对应子模块，递归克隆还会下载约 2 GB 的扩展音效。个人素材和工作站输出保留在仓库外。

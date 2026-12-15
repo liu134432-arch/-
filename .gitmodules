@@ -10,3 +10,15 @@
 	path = tools/opencode-lemo-opuscar
 	url = https://github.com/instax-dutta/opencode-lemo-opuscar.git
 	shallow = true
+[submodule "sfx-kit"]
+	path = tools/sfx-kit
+	url = https://github.com/wyzowl/sfx-kit.git
+	shallow = true
+[submodule "slip-sound"]
+	path = tools/slip-sound
+	url = https://github.com/Stuyk/slip-sound.git
+	shallow = true
+[submodule "free-sfx-library"]
+	path = tools/free-sfx-library
+	url = https://github.com/Robj1925/free-sfx-library.git
+	shallow = true

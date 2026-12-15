@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>口播音效库</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.55 "Microsoft YaHei",sans-serif;margin:0;color:#182622;background:#f5f6f2}
+main,footer>div{max-width:1150px;margin:auto;padding:24px 4%}header,.bar,.row,footer>div{display:flex;align-items:center;gap:14px}
+header{margin:12px 0 25px}h1{font-size:26px;letter-spacing:1px;margin:0}small,.sub{color:#64726d;font-size:13px}.mark{height:48px;width:48px;background:#124e42;color:#ceff80;display:grid;place-items:center;border-radius:14px;font-weight:bold;font-size:21px}
+input,button,select{font:inherit;border:1px solid #d9e0da;border-radius:10px;padding:10px 16px;background:white;color:inherit;max-width:100%}input{flex:1;min-width:130px}button{cursor:pointer}button:hover,.chosen{background:#e4f2e9;border-color:#77aea0}button:focus-visible,input:focus{outline:2px solid #27836d}
+.bar{flex-wrap:wrap}.tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 22px}.tags button{font-size:13px;padding:4px 10px;border:0;background:transparent;color:#44655d}
+#count{margin:0 0 9px}.row{border-bottom:1px solid #e6eae7;background:#fff;padding:13px 16px}.row:first-child{border-radius:14px 14px 0 0}.row:last-child{border-radius:0 0 14px 14px}.row.active{background:#e4f2e9}
+.title{flex:1;min-width:0;overflow-wrap:anywhere}.title b{font-family:monospace;font-size:15px;font-weight:600}.fav{border:0;background:transparent;color:#a16305;font-size:20px;padding:6px}.play{background:#164f42;color:#fff;border:0;border-radius:50%;width:39px;height:39px;padding:0}.play:hover{background:#20765f}
+.duration{font-variant-numeric:tabular-nums;color:#51615b}.pager{display:flex;gap:16px;justify-content:center;align-items:center;margin:20px 0 115px}button:disabled{opacity:.45;cursor:default}
+footer{position:fixed;bottom:0;left:0;right:0;background:#142f29;color:#fff}footer>div{padding-top:15px;padding-bottom:15px}audio{width:50%;height:40px}#now{flex:1;overflow-wrap:anywhere}#now small{color:#b4cfc7}@media(max-width:620px){.row{gap:8px;padding:10px}.duration{display:none}footer>div{flex-wrap:wrap}audio{width:100%}.pager{margin-bottom:160px}.bar{gap:6px}}
+</style>
+<main><header><div class="mark">∣ı▍ı∣</div><div><h1>口播音效库</h1><div class="sub" id="summary"></div></div></header>
+<div class="bar"><input type="search" id="q" aria-label="搜索音效" placeholder="搜音效、用途或编号，例如 排单 / 金属 / whoosh"><select aria-label="音效分类" id="cat"><option value="">全部分类</option></select><button id="favOnly">☆ 收藏</button></div>
+<div class="tags" id="tags"></div><div class="sub" id="count"></div><div id="rows"></div>
+<div class="pager"><button id="prev">上一页</button><span id="pages"></span><button id="next">下一页</button></div></main>
+<footer><div><div id="now">点 ▶ 试听 · 把喜欢的编号发给我</div><audio controls preload="none" id="player"></audio></div></footer>
+<script>
+const [db,aliases]=__SOUNDS__, $=id=>document.getElementById(id), player=$('player');
+let selected='',page=0,only=false,stars=new Set(),size=25;
+try{stars=new Set(JSON.parse(localStorage.ipSfx||'[]'))}catch{}
+function element(tag,txt,cls){let x=document.createElement(tag);x.textContent=txt;x.className=cls||'';return x}
+function btn(txt,cls,fn){let b=element('button',txt,cls);b.onclick=fn;return b}
+$('summary').textContent='本地可试听 '+db.length.toLocaleString()+' 条  ·  核心库优先  ·  收藏保存在当前浏览器';
+for(const g of [...new Set(db.map(s=>s[1]))].sort())$('cat').append(new Option(g,g));
+for(const tag of ['转场','排单','数字','金属','点击','划线','字幕','提示','轻柔'])$('tags').append(btn(tag,'',()=>{$('q').value=tag;$('cat').value='';reset()}));
+function reset(){page=0;draw()}
+function draw(){
+ const words=$('q').value.trim().toLowerCase().split(/\s+/).map(w=>Object.hasOwn(aliases,w)?aliases[w]:w);
+ const hits=db.filter(([k,g,file,ms,src,tags])=>(!only||stars.has(k))&&(!$('cat').value||g===$('cat').value)&&words.every(w=>(file+' '+tags+' '+k+' '+g).toLowerCase().includes(w)));
+ const pages=Math.max(1,Math.ceil(hits.length/size));page=Math.min(pages-1,page);
+ $('pages').textContent=(page+1)+' / '+pages;$('prev').disabled=!page;$('next').disabled=page+1>=pages;
+ $('count').textContent=hits.length?'找到 '+hits.length+' 条':'暂无匹配音效，请调整关键词或分类';$('rows').replaceChildren();
+ for(const [k,g,file,ms,src] of hits.slice(page*size,page*size+size)){
+  const row=element('div','','row'+(selected===k?' active':'')),title=element('div','','title');
+  title.append(element('b',k),element('div',g.slice(0,3)==='SFX'?g.substring(6)+' · '+src:g+' · '+src,'sub'));
+  if(src!=='sfx-kit')title.append(element('div',file.split('/').pop().replace(k+'-',''),'sub'));
+  const play=btn(selected===k&&!player.paused?'Ⅱ':'▶','play',()=>{
+   if(selected===k&&!player.paused){player.pause();return}
+   selected=k;player.src=file.split('/').map(encodeURIComponent).join('/');$('now').textContent=k;
+   player.play().catch(()=>{$('now').textContent='浏览器无法播放，请用 Slip Sound 试听 '+k})
+  });play.ariaLabel='试听 '+k;
+  const fav=btn(stars.has(k)?'★':'☆','fav',()=>{stars.has(k)?stars.delete(k):stars.add(k);try{localStorage.ipSfx=JSON.stringify([...stars])}catch{}draw()});fav.ariaLabel='收藏 '+k;
+  row.append(play,title,element('span',ms?(ms/1000).toFixed(2)+' 秒':'自备','duration'),fav);$('rows').append(row)
+ }
+}
+$('favOnly').onclick=()=>{only=!only;$('favOnly').classList.toggle('chosen',only);reset()};
+$('prev').onclick=()=>{page--;draw();scrollTo(0,0)};$('next').onclick=()=>{page++;draw();scrollTo(0,0)};
+$('q').oninput=$('cat').onchange=reset;player.onplay=player.onpause=draw;draw();
+</script></html>
