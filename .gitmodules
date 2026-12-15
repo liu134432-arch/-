@@ -2,3 +2,11 @@
 	path = upstream
 	url = https://github.com/lemomo-ai/lemo-opuscar.git
 	shallow = true
+[submodule "charles-video-maker"]
+	path = tools/charles-video-maker
+	url = https://github.com/anneheartrecord/charles-video-maker.git
+	shallow = true
+[submodule "opencode-lemo-opuscar"]
+	path = tools/opencode-lemo-opuscar
+	url = https://github.com/instax-dutta/opencode-lemo-opuscar.git
+	shallow = true

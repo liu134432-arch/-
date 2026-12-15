@@ -26,6 +26,27 @@ git submodule update --init --depth 1 upstream
 
 每个新场景在 scenes 下新建独立英文小写目录，提供 index.html 和本地脚本，按指定时间确定性绘制。页面提供 window.DUR、window.render(t) 和 window.READY。先检查关键帧、中文排版和真实工艺，再执行 python render.py 场景名。只渲染可信的本地代码，不把原片、客户资料、密钥或生成视频提交到公开仓库。
 
+## 配套工具
+
+| 工具 | 仓库内位置 | 用途 |
+|---|---|---|
+| [Charles Video Maker](tools/charles-video-maker) | `tools/charles-video-maker` | 视频制作流程、素材合成、字幕与画面检查 |
+| [OpenCode Lemo-Opuscar](tools/opencode-lemo-opuscar) | `tools/opencode-lemo-opuscar` | OpenCode 风格查询、导演指令和安装诊断 |
+| [Lemo-Opuscar](upstream) | `upstream` | 风格指南与渲染参考 |
+
+三个项目均为固定版本的 Git 子模块。首次克隆使用 `git clone --recurse-submodules https://github.com/liu134432-arch/-.git animation`。已有本地副本时，在本仓库根目录按需执行以下命令。
+
+```powershell
+git submodule update --init --depth 1 -- tools/charles-video-maker tools/opencode-lemo-opuscar
+python tools/check_tools.py
+```
+
+检查命令只读本地文件及 Git 版本，不执行第三方脚本。请用 Git 获取子模块，GitHub 的普通 ZIP 下载不会包含它们的完整源码。
+
+Charles 的工具入口为 `tools/charles-video-maker/skills/charles-video-maker/SKILL.md`。OpenCode 适配器入口为 `tools/opencode-lemo-opuscar/src/index.js`，只在需要 OpenCode 时才按该项目说明配置。取回源码不会自动启用语音服务、上传、发布或全局插件。各项目遵循各自的 LICENSE 和素材授权。
+
+在 AI-Video-Workspace 中，继续使用现有口播包装入口，保留已剪版的剪点、原声和时长。独立动画渲染仍可使用 render.py。上游适配器自带的风格数量可能与本仓库锁定版本不同，以本地风格索引为准。
+
 ## 来源
 
-[Lemo-Opuscar by Lemomo (LemoLab)](https://github.com/lemomo-ai/lemo-opuscar) · [风格画廊](https://lemomo-ai.github.io/lemo-opuscar/zh/)。核心代码的 MIT 许可和改动见 NOTICE.txt 与 LICENSES。上游风格文档、示例和第三方材料有各自的许可，详见 [上游声明](https://github.com/lemomo-ai/lemo-opuscar/blob/439b98af08b04400f8fd8a8dd19cd773c0c96532/LICENSE)。此仓库不含付费 API、自动发布或在线语音服务。
+[Lemo-Opuscar by Lemomo (LemoLab)](https://github.com/lemomo-ai/lemo-opuscar) · [风格画廊](https://lemomo-ai.github.io/lemo-opuscar/zh/)。核心代码的 MIT 许可和改动见 NOTICE.txt 与 LICENSES。上游风格文档、示例和第三方材料有各自的许可，详见 [上游声明](https://github.com/lemomo-ai/lemo-opuscar/blob/439b98af08b04400f8fd8a8dd19cd773c0c96532/LICENSE)。本仓库的默认渲染入口不会调用付费 API、自动发布或在线语音服务。
