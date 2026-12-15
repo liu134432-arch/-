@@ -1,0 +1,4 @@
+[submodule "upstream"]
+	path = upstream
+	url = https://github.com/lemomo-ai/lemo-opuscar.git
+	shallow = true

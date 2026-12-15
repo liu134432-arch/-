@@ -1,0 +1,14 @@
+Lemo-Opuscar by Lemomo (LemoLab)
+https://github.com/lemomo-ai/lemo-opuscar
+Source revision: 439b98af08b04400f8fd8a8dd19cd773c0c96532
+Copyright (c) 2026 SecondFirst Pty Ltd, trading as LemoLab
+Copyright (c) 2026 Lemomo (LemoLab)
+
+The JavaScript files under core/ and package.json / package-lock.json
+come from the MIT-licensed code of Lemo-Opuscar. See LICENSES/MIT.txt.
+The original scope of the licenses is provided in LICENSES/Lemo-Opuscar.txt.
+Changes: video.mjs supports an explicit FFmpeg executable and encodes
+limited-range BT.709 for playback. serve.mjs rejects hidden path components.
+The styles.json directory lists upstream identifiers, not style instructions.
+The optional upstream Git submodule retains its original licenses and credits.
+No third-party demo footage, voices, fonts or music are bundled in the renderer.
