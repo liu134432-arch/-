@@ -54,3 +54,7 @@ Charles 的工具入口为 `tools/charles-video-maker/skills/charles-video-maker
 ## 真人口播音效
 
 [音效配置与使用](sound/README.md) 提供中文试听、标签检索、动画与字幕落点、可回改混音和独立原声版。SFX Kit、Slip Sound 和 Free SFX Library 按固定提交引用。只需核心库时按说明单独初始化对应子模块，递归克隆还会下载约 2 GB 的扩展音效。个人素材和工作站输出保留在仓库外。
+
+## 口播转场
+
+[16 项中文转场与预览](transitions/README.md) 使用 tools/gl-transitions 的固定版本。只在指定的空镜和动画出入时使用。可独立构建离线预览页。

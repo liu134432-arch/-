@@ -1,0 +1,92 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>口播转场预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f0;color:#162733;font:15px "Microsoft YaHei",sans-serif}main{margin:auto;max-width:1050px;padding:28px 4%}header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid #cad0cf}h1,h2,p{margin:0}h1{font-size:22px}small,.id{font:600 13px Consolas,monospace;letter-spacing:1px}.id{color:#bf491c}article{display:grid;grid-template-columns:min(39vw,41vh,370px) 1fr;gap:5%}canvas{display:block;width:100%;border-radius:14px}section{min-width:0}h2{font-size:28px;letter-spacing:1px;margin:6px 0}h3{font-size:13px;letter-spacing:1px;margin:17px 0 8px;color:#576570}p{font-size:15px;line-height:1.6;color:#425158}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}button{cursor:pointer;background:transparent;color:inherit;border:1px solid #cad0cf;border-radius:7px;padding:10px;font:inherit}button:hover{background:#ebebe6}button.active{background:#162733;color:white;border-color:#162733}button.active .id{color:#ffac83}button span{margin-right:10px}input{width:100%;accent-color:#eb6029;margin:12px 0}.controls button{padding:7px 10px}.controls{display:flex;gap:6px;flex-wrap:wrap}.grid button{text-align:left;padding-left:14px}footer{margin-top:24px}summary{cursor:pointer;color:#61707b}pre{white-space:pre-wrap}#use{min-height:48px}
+@media(max-width:700px){article{display:block}aside{max-width:290px;margin:auto}section{margin-top:20px}.grid button{font-size:14px;padding:10px 5px}header small{display:none}main{padding:20px 5%}}
+</style>
+<main><header><h1>口播转场预览</h1><small>16 PRESETS　 /　 9 × 16</small></header>
+<article><aside><canvas id="screen" width="540" height="960"></canvas>
+<input id="slider" type="range" min="0" max="1000" value="0" aria-label="转场进度">
+<div class="controls"><button id="play">暂停</button><button id="repeat">重播</button><button id="slow">慢放 ×0.25</button></div></aside>
+<section><div class="line"><h2 id="name"></h2><small id="time"></small></div><p id="use"></p><div id="list"></div></section></article>
+<footer><details><summary>来源及许可　·　GL Transitions</summary><pre id="notice"></pre></details></footer></main>
+<script>
+const DATA=__CATALOG__;
+__ENGINE__
+function artwork(second){
+ const cv=document.createElement('canvas');cv.width=540;cv.height=960
+ const c=cv.getContext('2d'),ink=second?'#172d3a':'#edf4f8',accent=second?'#cc4918':'#ff8953'
+ const rect=(x,y,w,h,t)=>{c.fillStyle=t;c.fillRect(x,y,w,h)}
+ function line(x,y,a,b,k,w=1){c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.strokeStyle=k;c.lineWidth=w;c.stroke()}
+ function text(s,x,y,size,col=ink,weight=600){c.fillStyle=col;c.font=weight+' '+size+'px "Microsoft YaHei",sans-serif';c.fillText(s,x,y)}
+ const P=(x,y,z)=>[268+(x-y)*.87,545+(x+y)*.38-z]
+ function face(points,fill){c.beginPath();points.forEach((p,i)=>c[i?'lineTo':'moveTo'](...P(...p)));c.closePath();c.fillStyle=fill;c.fill()}
+ function block(x,y,z,w,d,h,pal){
+   let a=x+w,b=y+d,r=z+h
+   face([[x,b,z],[a,b,z],[a,b,r],[x,b,r]],pal[0])
+   face([[a,y,z],[a,b,z],[a,b,r],[a,y,r]],pal[1])
+   face([[x,y,r],[a,y,r],[a,b,r],[x,b,r]],pal[2])
+ }
+ rect(0,0,540,960,second?'#ebe6da':'#112636')
+ for(let i=0;i<28;i++){line(0,i*40+15,540,i*40+15,second?'#223a4810':'#badfff12');line(i*40+30,0,i*40+30,960,second?'#223a4810':'#badfff12')}
+ rect(40,62,30,6,accent);text(second?'02    /    DETAIL':'01    /    ASSEMBLY',40,106,17,accent)
+ text(second?'节点细节':'护栏结构',36,180,55)
+ text(second?'立柱与底座':'栏片与立柱',40,221,23,ink,400)
+ const steel=second?['#395461','#1a323e','#728690']:['#bacfd9','#678696','#eef7fa']
+ const warm=['#e36932','#ab3d17','#ffab6f']
+ if(!second){
+   c.save();c.translate(0,101)
+   for(const x of [-204,176])block(x-16,-23,0,58,58,8,steel)
+   for(let x=-155;x<176;x+=32)block(x,0,60,12,13,208,steel)
+   for(const z of [53,261])block(-202,-4,z,405,20,17,steel)
+   for(const x of [-204,176]){block(x,-9,8,28,30,302,steel);block(x-3,-12,308,34,36,8,warm)}
+   block(-208,-14,310,420,40,15,warm)
+   c.restore()
+   line(444,402,444,553,accent,2);line(438,410,450,410,accent,2)
+ }else{
+   c.save();c.translate(0,62)
+   block(-130,-115,-12,260,230,22,steel)
+   for(const x of [-105,82])for(const y of [-92,74])block(x,y,10,21,21,13,warm)
+   block(-65,-65,10,130,130,24,warm)
+   block(-54,-54,34,108,108,279,steel)
+   face([[-42,-42,313],[42,-42,313],[42,42,313],[-42,42,313]],'#152a36')
+   c.restore()
+   line(329,577,435,496,accent,2);line(435,496,494,496,accent,2)
+ }
+ line(40,798,500,798,second?'#bdb7ac':'#466171')
+ text('结构示意   /   转场测试',40,844,19,ink,400)
+ return cv
+}
+const $=id=>document.getElementById(id),screen=$('screen'),slides=[artwork(false),artwork(true)]
+let active=0,start=0,playing=true,speed=1,draw
+function frame(i,t,reverse=false){
+ draw(DATA.items[i],t,slides[+reverse],slides[+!reverse])
+}
+function choose(i){
+ active=i;start=performance.now();playing=true;$('play').textContent='暂停'
+ const item=DATA.items[i];$('name').textContent=item.id+'　'+item.name;$('time').textContent=item.ms+' ms';$('use').textContent=item.usage
+ document.querySelectorAll('.grid button').forEach((e,j)=>e.classList.toggle('active',i===j))
+}
+function tick(now){
+ if(playing){
+  const ms=DATA.items[active].ms/speed,period=ms+1350,u=(now-start)%(period*2)
+  const t=Math.max(0,Math.min(1,(u%period-675)/ms))
+  frame(active,t,u>=period);$('slider').value=t*1000
+ }
+ requestAnimationFrame(tick)
+}
+let cat,grid
+for(const [i,x] of DATA.items.entries()){
+ if(x.category!==cat){cat=x.category;const h=document.createElement('h3');h.textContent=cat;grid=document.createElement('div');grid.className='grid';$('list').append(h,grid)}
+ const b=document.createElement('button');b.innerHTML='<span class="id">'+x.id+'</span>'+x.name;b.onclick=()=>choose(i);grid.append(b)
+}
+$('notice').textContent=DATA.notice
+$('repeat').onclick=()=>choose(active)
+$('slider').oninput=()=>{playing=false;$('play').textContent='播放';frame(active,+$('slider').value/1000)}
+$('play').onclick=()=>{if(playing){playing=false;$('play').textContent='播放'}else choose(active)}
+$('slow').onclick=()=>{speed=speed===1?.25:1;$('slow').textContent=speed===1?'慢放 ×0.25':'恢复原速';choose(active)}
+try{
+ draw=makeRenderer(screen);choose(0)
+ if(!location.search.includes('export'))requestAnimationFrame(tick)
+}catch(e){$('use').textContent=e.message}
+</script></html>

@@ -1,0 +1,232 @@
+[
+  {
+    "id": "T01",
+    "name": "柔和叠化",
+    "category": "自然衔接",
+    "usage": "从人物切到车间全景，保留说话的节奏。",
+    "ms": 300,
+    "shader": "Fade",
+    "params": {}
+  },
+  {
+    "id": "T02",
+    "name": "柔焦过渡",
+    "category": "自然衔接",
+    "usage": "切进焊点、涂层或卡尺读数的特写。",
+    "ms": 333,
+    "shader": "DefocusBlur",
+    "params": {
+      "blurSize": 0.026
+    }
+  },
+  {
+    "id": "T03",
+    "name": "横向对照",
+    "category": "自然衔接",
+    "usage": "同机位展示安装前后，或对比两种型材。",
+    "ms": 400,
+    "shader": "DirectionalWipe",
+    "params": {
+      "direction": [
+        1,
+        0
+      ],
+      "smoothness": 0.12
+    }
+  },
+  {
+    "id": "T04",
+    "name": "缓动推页",
+    "category": "自然衔接",
+    "usage": "进入第二道工序，适合构图相近的画面。",
+    "ms": 333,
+    "shader": "DirectionalEased",
+    "params": {
+      "direction": [
+        1,
+        0
+      ]
+    }
+  },
+  {
+    "id": "T05",
+    "name": "甩镜横移",
+    "category": "镜头运动",
+    "usage": "跟随镜头横移，从下料区切到装车区。",
+    "ms": 267,
+    "shader": "WhipPan",
+    "params": {
+      "direction": [
+        -1,
+        0
+      ],
+      "blur": 0.32
+    }
+  },
+  {
+    "id": "T06",
+    "name": "纵向甩镜",
+    "category": "镜头运动",
+    "usage": "沿立柱向上带到护栏顶端。",
+    "ms": 300,
+    "shader": "WhipTilt",
+    "params": {
+      "down": false,
+      "blur": 0.33,
+      "chroma": 0.02,
+      "perspective": 0.3
+    }
+  },
+  {
+    "id": "T07",
+    "name": "快速推近",
+    "category": "镜头运动",
+    "usage": "从产品全景切入连接件细节。",
+    "ms": 333,
+    "shader": "CrossZoom",
+    "params": {
+      "strength": 0.25
+    }
+  },
+  {
+    "id": "T08",
+    "name": "立柱遮挡",
+    "category": "镜头运动",
+    "usage": "借车间立柱或门框换场，两边运动方向尽量一致。",
+    "ms": 400,
+    "shader": "ParallaxPush",
+    "params": {
+      "direction": [
+        -1,
+        0
+      ],
+      "parallax": 0.09,
+      "width": 0.25,
+      "blur": 0.28,
+      "pillar": [
+        0.1,
+        0.135,
+        0.15,
+        1
+      ]
+    }
+  },
+  {
+    "id": "T09",
+    "name": "工程蓝图",
+    "category": "技术演示",
+    "usage": "从实物过渡到尺寸图或结构示意。",
+    "ms": 733,
+    "shader": "Blueprint",
+    "params": {
+      "lineWidth": 1.2,
+      "grid": 0.28,
+      "paper": [
+        0.055,
+        0.22,
+        0.43,
+        1
+      ],
+      "ink": [
+        0.9,
+        0.98,
+        1,
+        1
+      ]
+    }
+  },
+  {
+    "id": "T10",
+    "name": "中心开窗",
+    "category": "技术演示",
+    "usage": "在画面中心展开细节对照或测量动画。",
+    "ms": 400,
+    "shader": "CircleOpen",
+    "params": {
+      "smoothness": 0.1,
+      "opening": true
+    }
+  },
+  {
+    "id": "T11",
+    "name": "百叶分片",
+    "category": "技术演示",
+    "usage": "适合百叶窗、栅条、栏片等重复结构。",
+    "ms": 433,
+    "shader": "WindowSlices",
+    "params": {
+      "count": 8,
+      "smoothness": 0.3
+    }
+  },
+  {
+    "id": "T12",
+    "name": "中线展开",
+    "category": "技术演示",
+    "usage": "展开完整立面或平面排单表。",
+    "ms": 367,
+    "shader": "VerticalOpen",
+    "params": {}
+  },
+  {
+    "id": "T13",
+    "name": "掠光扫过",
+    "category": "重点变化",
+    "usage": "金属表面由局部切向完整成品。",
+    "ms": 433,
+    "shader": "LightWipe",
+    "params": {
+      "direction": [
+        1,
+        -0.18
+      ],
+      "width": 0.055,
+      "intensity": 0.8,
+      "color": [
+        1,
+        0.88,
+        0.65
+      ]
+    }
+  },
+  {
+    "id": "T14",
+    "name": "短暂入黑",
+    "category": "重点变化",
+    "usage": "交代时间变化，适合当天生产切到次日发货。",
+    "ms": 400,
+    "shader": "FadeColor",
+    "params": {
+      "color": [
+        0.02,
+        0.035,
+        0.045,
+        1
+      ],
+      "colorPhase": 0.12
+    }
+  },
+  {
+    "id": "T15",
+    "name": "斜刷揭示",
+    "category": "重点变化",
+    "usage": "从色板过渡到喷涂效果，适合工艺说明。",
+    "ms": 500,
+    "shader": "BrushWipe",
+    "params": {
+      "strokes": 4,
+      "angle": -8,
+      "roughness": 0.35,
+      "waviness": 0.25
+    }
+  },
+  {
+    "id": "T16",
+    "name": "故障跳切",
+    "category": "重点变化",
+    "usage": "偶尔用于误区反转，避免连续使用。",
+    "ms": 200,
+    "shader": "GlitchMemories",
+    "params": {}
+  }
+]

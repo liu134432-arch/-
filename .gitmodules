@@ -22,3 +22,7 @@
 	path = tools/free-sfx-library
 	url = https://github.com/Robj1925/free-sfx-library.git
 	shallow = true
+[submodule "gl-transitions"]
+	path = tools/gl-transitions
+	url = https://github.com/gl-transitions/gl-transitions.git
+	shallow = true
