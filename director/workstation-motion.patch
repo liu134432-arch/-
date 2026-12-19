@@ -1,0 +1,61 @@
+--- a/speech/pack.py
++++ b/speech/pack.py
+@@ -130,6 +130,7 @@
+     plan['mute_intervals']=[]
+     plan['review_notes']=['核对对标字幕','检查读稿区间及转场两端','核对全程原声，配乐留给剪映']
+     plan['style_choice']=None
++    plan['animation_review']=True
+     plan['caption_font_id']=None
+     plan['cover_spec']={'aspect_ratio':'3:4','width':1440,'height':1920}
+     plan['account']=account
+@@ -185,6 +186,11 @@
+     duration=round(float(meta['format']['duration'])*1000)
+     if duration!=plan['duration_ms']:
+         raise ValueError('原片时长不一致')
++    if plan.get('animation_review') and not export_current:
++        if str(ROOT) not in sys.path:
++            sys.path.insert(0,str(ROOT))
++        from animation.director.motion import before_render
++        before_render(job,plan)
+     openfilm_desktop.attach(job,src,v,plan['sha256'])
+     if export_current:
+         out=folder(account)
+--- a/speech/test_integrated.py
++++ b/speech/test_integrated.py
+@@ -27,13 +27,35 @@
+         except ValueError as e:assert '选' in str(e)
+         else:raise AssertionError('style gate')
+         tools=load(job/'tool-comparison.json')
+-        assert len(tools['modules'])==7 and len(tools['gl'])==16
++        modules=tools['modules']
++        original={'upstream','tools/charles-video-maker','tools/opencode-lemo-opuscar','tools/sfx-kit',
++                  'tools/slip-sound','tools/free-sfx-library','tools/gl-transitions'}
++        assert original <= modules.keys() and len(tools['gl'])==16
++        sources=load(ROOT/'animation/director/sources.lock.json')
++        for name, item in sources.items():
++            assert modules['director/sources/'+name]['pinned']==item['commit']
+         assert tools['tools']['style_count']==99
+         assert len(load(job/'sound-options.json'))>=1
+         plan.update(style_choice='UNIT',burn_subtitles=True,sfx='manual',
+                     overlays=[dict(file=art.relative_to(ROOT).as_posix(),role='mg',start_ms=1000,end_ms=2400,fade_in_ms=200,fade_out_ms=200)],
+                     openfilm_layers=[dict(id='of:effect/light-leak',start_ms=150,end_ms=850)])
+         save(job,'packaging.json',plan)
++        try:
++            pack.render(job,sync_only=True)
++        except ValueError as e:
++            assert '缺选型记录' in str(e)
++        else:
++            raise AssertionError('animation gate')
++        director=job/'director'
++        opts=load(director/'animation-options.json')
++        assert opts['available']==99 and not opts['missing']
++        review=load(director/'review.json')
++        scene=opts['template']
++        scene.update(start_ms=1000,end_ms=2400,goal='测试图层',reference='合成测试图',
++                     compared={k:'模拟比较' for k in opts['tools']},reason='仅测试流程',
++                     choice='direct',user_instruction='测试用例明确直接生成')
++        review['animations']=[scene]
++        save(director,'review.json',review)
+         save(job,'sfx-plan.json',[dict(id='of:sound/whoosh',role='transition',at_ms=800),
+                                    dict(id='data-number-land',role='caption',at_ms=2700)])
+         stage=pack.render(job,sync_only=True)

@@ -58,6 +58,48 @@ class TestWorkflow(unittest.TestCase):
         self.srt.write_text('', encoding='utf-8')
         self.assertEqual(w.build(self.srt)['shots'], [])
 
+    def test_animation_selection(self):
+        w.on_pack_ready(self.root)
+        opts = w.read(self.dest/'animation-options.json')
+        review = w.read(self.dest/'review.json')
+        scene = opts['template']
+        scene.update(start_ms=0, end_ms=1000, goal='比较读数', reference='测试参考',
+                     reason='量尺清楚', compared={k:'对照说明' for k in opts['tools']})
+        # Three stand-in image files exercise paths and duplicate detection only.
+        for label, v in scene['variants'].items():
+            (self.dest/(label+'.png')).write_bytes(label.encode())
+            v.update(image=label+'.png', frame_ms=400, design='设计'+label, action='揭示', sound='短扫')
+        review['animations'] = [scene]
+        plan = dict(duration_ms=2200, overlays=[dict(role='mg',start_ms=0,end_ms=1000)])
+        def run():
+            self.put('director/review', review)
+            w.motion.before_render(self.root, plan)
+        with self.assertRaisesRegex(ValueError,'等待用户选版'):
+            run()
+        scene.update(user_instruction='本片开场选B', choice='B')
+        run()
+        v['frame_ms'] = 500
+        with self.assertRaisesRegex(ValueError,'同一时间点'):
+            run()
+        v.update(frame_ms=400,image='A.png')
+        with self.assertRaisesRegex(ValueError,'三种不同'):
+            run()
+        v['image']='C.png'
+        plan['overlays'].append(dict(role='mg', start_ms=1100, end_ms=2000))
+        with self.assertRaisesRegex(ValueError,'1100–2000ms 缺选型记录'):
+            run()
+        issues = w.motion.check_scenes(self.dest,review,2200,final=True)
+        self.assertTrue(any('renderer' in m for m in issues))
+        scene.update(renderer='本地绘制',evidence='测试记录')
+        self.assertFalse(w.motion.check_scenes(self.dest,review,2200,final=True))
+
+    def test_missing_styles(self):
+        result = w.motion.options(w.build(self.srt), root=self.root)
+        self.assertEqual(result['available'],0)
+        self.assertTrue(result['missing'])
+        self.assertFalse(result['tools']['Lemo']['guide_available'])
+        self.assertTrue(all(not group['styles'] for group in result['groups']))
+
     def test_audit(self):
         data = w.on_pack_ready(self.root)
         self.assertTrue(w.audit(self.dest, self.root))

@@ -5,6 +5,11 @@ import json
 import re
 from pathlib import Path
 
+if __package__:
+    from . import motion
+else:
+    import motion
+
 HERE = Path(__file__).resolve().parent
 INPUTS = ('tool-comparison', 'reference-review', 'scene-options', 'broll-plan',
           'asset-options', 'sound-options', 'review-notes')
@@ -180,10 +185,12 @@ def report(data):
 def prepare(source, dest):
     data = build(source)
     dest = Path(dest)
+    options = motion.options(data)
     dest.mkdir(exist_ok=False, parents=True)
+    (dest/'animation-options.json').write_text(json.dumps(options, ensure_ascii=False, indent=2), encoding='utf-8')
     (dest/'plan.json').write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
-    (dest/'审片单.md').write_text(report(data), encoding='utf-8')
-    template = dict(srt_sha256=data['srt_sha256'], reference_notes='', coverage_checked=False, events=[], feedback='')
+    (dest/'审片单.md').write_text(report(data) + '\n'.join(motion.summary(options)) + '\n', encoding='utf-8')
+    template = dict(srt_sha256=data['srt_sha256'], reference_notes='', coverage_checked=False, events=[], animations=[], feedback='')
     (dest/'review.json').write_text(json.dumps(template, ensure_ascii=False, indent=2), encoding='utf-8')
     return data
 
@@ -194,13 +201,15 @@ def on_pack_ready(out):
 
 def audit(dest, source):
     """Check the reviewer's log, not the footage itself."""
+    source = Path(source)
     plan = read(dest/'plan.json')
     review = read(dest/'review.json')
     current = build(source)
     if review['srt_sha256'] != current['srt_sha256'] or any(
             plan[k] != current[k] for k in ('srt_sha256', 'duration_ms', 'account', 'shots', 'steps', 'references')):
         raise ValueError('计划或字幕已变化，请另建目录生成审片单，再核对旧记录')
-    issues = []
+    package = read(source/'packaging.json') if source.is_dir() else {}
+    issues = motion.check_scenes(dest, review, current['duration_ms'], final=True, spans=motion.ranges(package))
     if not str(review.get('reference_notes') or '').strip():
         issues.append('缺少对标实看实听记录')
     if not review.get('coverage_checked') is True:

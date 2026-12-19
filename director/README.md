@@ -52,3 +52,30 @@ git submodule update --init --depth 1 -- director/sources
 |missing_reason|未配声时记录时间、动作与具体原因，保留为待处理项|
 
 audit 不会自动发现未记录的动作，也不验证许可真伪。仍需按时间轴逐项复核。
+
+## 动画选型和审片记录
+
+准备时一并生成 animation-options.json。目录位于仓库的 styles.json，程序逐一检查 upstream/styles 中的风格元数据和说明，按口播主题检索。available 是可检索数量，missing 列出缺项，groups 提供建议区间及风格，tools 列出比较方向。查到指南不代表已运行。缺少上游风格库仍可生成审片单，不能据此声称已检查所有风格。
+
+在任务的 director/review.json 内，每组独立选版的动画将 animation-options.json 的 template 复制一次到 animations 数组。没有动画则保留空数组。已有旧记录不覆盖。普通包装仍须按原有选图流程。
+
+|字段|填写方法|
+|---|---|
+|start_ms、end_ms、goal|本片区间和要解释的问题，同一设计覆盖连续多项时可合并|
+|reference|同账号参考片、时间点和可见或可听的依据。缺失时记录局限|
+|compared|逐个写明五种工具的适用性、实际查阅或测试情况及取舍|
+|variants|A、B、C 各填同一个 frame_ms、相对 director 目录的效果图 image、设计 design、动作 action 和拟配声 sound。可增加更多方案|
+|choice、user_instruction、reason|选定字母、当次确认原话和采用理由。只有明确要求直接生成时使用 direct 并记录原指令|
+|renderer、evidence|实际生成与合成工具、实际脚本或工程分轨证据。只有参考时写入 compared|
+
+包装任务同时在 packaging.json 的 style_choice 字符串内记下各段选择。图层 role 使用 mg 或 animation 标识动画。工作站新任务在同步与渲染前检查已登记方案和标识为动画的区间。旧工程和导出已有手工编辑沿用原流程。自定义制作前主动运行同一项检查，最后运行 audit。检查只能验证填报、时间点、图片路径和文件内容是否重复，无法鉴定原帧、判断用户真实意图或确认实际渲染。需人工逐项核实。
+
+工作站根目录下可使用以下命令检查选版。将任务路径换为本片实际目录。
+
+~~~powershell
+.\.venv\Scripts\python.exe -c "from pathlib import Path; from animation.director.motion import before_render,load; job=Path(r'outputs/PACK_本片'); before_render(job,load(job/'packaging.json'))"
+~~~
+
+仅有本仓库时可继续运行审片和 audit。另一台工作站还需在新建 packaging.json 中设置 animation_review 为 true，并在同步或渲染前调用 animation.director.motion.before_render(job,plan)。保留原有 style_choice 检查和用户手动导出路径。
+
+[工作站入口补丁、集成测试和新增说明](workstation-motion.md)
