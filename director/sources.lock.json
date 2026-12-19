@@ -1,0 +1,70 @@
+{
+  "open-edits": {
+    "stage": "对标拆解",
+    "url": "https://github.com/kevinbadi/open-edits.git",
+    "commit": "7fbd74651ea945711792b207e8a9f0a167f78132",
+    "license": "MIT",
+    "files": {
+      "skills/reverse-engineer/SKILL.md": "de1fca9b2d7756be094609bfa9a53aeb0ef4a41651b836752f71530d7561cdcb",
+      "LICENSE": "12238db4b885369309df36049692fb4387d46257b090a28b9c5e58aa8304f7a4"
+    }
+  },
+  "rea-video": {
+    "stage": "对标复核",
+    "url": "https://github.com/JuneYaooo/rea-video.git",
+    "commit": "951275620a906f2aa16bd071af1c50aecc89be0d",
+    "license": "Apache-2.0",
+    "files": {
+      "skills/rea-video/SKILL.md": "2a2b6058aa65e339141f6acc860d2c12a9857cba8b3a7ce12a7d0cfdaad2a718",
+      "skills/rea-video/references/review.md": "663d4ff81c444604502cb96811469d594c0203c7be52aee7a0ca8bbad4d299c9",
+      "skills/rea-video/references/audio.md": "72dd43197844689ca83ed70ab4afb15748d7d89df6488cb1ad5312e6f3c407a6",
+      "skills/rea-video/references/taxonomy.md": "3953e3be2e9276244a928e7c49f37e603fc9f5317f417f97d8faa301319a661d",
+      "skills/rea-video/references/output-template.md": "aaa93ae5ff58a98d0e34bb2b5850a249ef5f2e0fb9c83646b1dd6be78456af05",
+      "LICENSE": "2beb280b855389587b12dfda5f61a7baf09d1c4a20aac833b1c96f9569c5e458",
+      "NOTICE": "abffceeef67cb20d0fd6cf997eec7c7ac4b2de19f389a08b67a1f75bc7dd025b"
+    }
+  },
+  "generative-media-skills": {
+    "stage": "剪辑取舍",
+    "url": "https://github.com/calesthio/generative-media-skills.git",
+    "commit": "8c85352d5d75d4dcbe58480bd138e37b9742bab1",
+    "license": "MIT",
+    "files": {
+      "skills/production/post-production/editing-montage/SKILL.md": "c1cc77a249f5607d11ab4b562a3982dfc61583a5f79dfbcc3755550fcc5cfe1a",
+      "LICENSE": "27570f011a5a53e84412bcb6abcce17654c4e2b0e68c3522dca8885de7deaf93"
+    }
+  },
+  "dsh-directorx": {
+    "stage": "分镜与声音桥",
+    "url": "https://github.com/LaplaceYoung/dsh-directorx.git",
+    "commit": "d63c425b4d6c40f3db30ccd433d24ed34947c8af",
+    "license": "Apache-2.0",
+    "files": {
+      "knowledge/07-directing/directing-techniques.md": "b311d38a80eaa97f245916bbd98423cbea897c1f4de5b7f372bb816c7de518f9",
+      "knowledge/06-audio-sound/audio-sound-design.md": "1eadfeab1f4734de58e8ce8139dafea93c008a34ba563fc34610b483246f528c",
+      "LICENSE": "b1d2870f1a00e4d7f56576e5f0870cba109e041f8af66866cf5b499478e654e7"
+    }
+  },
+  "b-roll-skills": {
+    "stage": "人物与图解",
+    "url": "https://github.com/iart-ai/b-roll-skills.git",
+    "commit": "bcd56742a8a99edaa699a6f7bc5a45922a8ec567",
+    "license": "MIT",
+    "files": {
+      "skills/talking-head-b-roll/SKILL.md": "6b300bc9c8b6d1bfebc23571b1fa3186187c07fbb085399323ecf0bdebbe7b88",
+      "LICENSE": "33d6cd35a20903b5e968a76a1e584a7aeae2c83e3e58ea58ecc50b889b83e668"
+    }
+  },
+  "film-sound-design": {
+    "stage": "音效设计",
+    "url": "https://github.com/YGSWGJR/film-sound-design.git",
+    "commit": "d2f7e62c1451167e78f5983368da29e706e6caf4",
+    "license": "MIT",
+    "files": {
+      "SKILL.md": "f8e939ccba31beb42c4cd6912e385b641aa9c05838da379fab253971cbc86257",
+      "references/sound-strategy.md": "128526ab1aadbd4c67253215c4b672e274af707922774e00c6432c8b5b3dbc21",
+      "references/edit-and-mix.md": "0a6ecac071f04bca8151015055420fbf5671636eaa0ac77090f1ab8f644e7253",
+      "LICENSE": "852042c86d27f0d263f03129e596cef9ec6fbabfdb6cce35a9625be59b2523bf"
+    }
+  }
+}

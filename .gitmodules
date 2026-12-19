@@ -26,3 +26,27 @@
 	path = tools/gl-transitions
 	url = https://github.com/gl-transitions/gl-transitions.git
 	shallow = true
+[submodule "director-open-edits"]
+	path = director/sources/open-edits
+	url = https://github.com/kevinbadi/open-edits.git
+	shallow = true
+[submodule "director-rea-video"]
+	path = director/sources/rea-video
+	url = https://github.com/JuneYaooo/rea-video.git
+	shallow = true
+[submodule "director-generative-media-skills"]
+	path = director/sources/generative-media-skills
+	url = https://github.com/calesthio/generative-media-skills.git
+	shallow = true
+[submodule "director-dsh-directorx"]
+	path = director/sources/dsh-directorx
+	url = https://github.com/LaplaceYoung/dsh-directorx.git
+	shallow = true
+[submodule "director-b-roll-skills"]
+	path = director/sources/b-roll-skills
+	url = https://github.com/iart-ai/b-roll-skills.git
+	shallow = true
+[submodule "director-film-sound-design"]
+	path = director/sources/film-sound-design
+	url = https://github.com/YGSWGJR/film-sound-design.git
+	shallow = true
