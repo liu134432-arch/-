@@ -81,8 +81,8 @@ def options(data, root=ROOT):
 
 def template():
     return dict(start_ms=None, end_ms=None, goal='', reference='', compared={key: '' for key in TOOLS},
-                variants={k: dict(frame_ms=None, image='', design='', action='', sound='') for k in 'ABC'},
-                choice='', user_instruction='', reason='', renderer='', evidence='')
+                variants={k: dict(frame_ms=None, image='', design='', style='', action='', sound='') for k in 'ABC'},
+                choice='', user_instruction='', confirmed_style='', style_confirmation='', reason='', renderer='', evidence='')
 
 
 def summary(info):
@@ -98,7 +98,7 @@ def summary(info):
         lines.append(f"- {group['goal']}　{names or '需人工补查'}")
     lines += ['', '每组动画从本片同一时间点制作三版静帧，比较构图、演示方法、字体、重点词、配色、动效及配声。',
               '开场与工艺段分别记录。把 template 复制到 review.json 的 animations 数组，写清参考、选版和原因。',
-              '未获本片确认前停在静帧。制作后另记真实渲染工具和证据。']
+              '给每版写明风格名。动画风格和画面方案分别由用户确认，可同一次答复。制作后另记渲染工具和证据。']
     return lines
 
 
@@ -129,6 +129,8 @@ def check_scenes(dest, review, duration, final=False, spans=()):
         for tool in TOOLS:
             if not isinstance(compared, dict) or not filled(compared.get(tool)):
                 issues.append(prefix + '缺工具比较 ' + tool)
+        if not filled(s.get('confirmed_style')) or not filled(s.get('style_confirmation')):
+            issues.append(prefix + '待用户确认动画生成风格，记录风格名和确认原话')
         if s.get('choice') == 'direct' and filled(s.get('user_instruction')):
             continue
         variants = s.get('variants')
@@ -137,10 +139,12 @@ def check_scenes(dest, review, duration, final=False, spans=()):
             continue
         if not filled(s.get('choice')) or s['choice'] not in variants:
             issues.append(prefix + '等待用户选版')
+        elif isinstance(variants[s['choice']], dict) and variants[s['choice']].get('style') != s.get('confirmed_style'):
+            issues.append(prefix + '所选画面风格与用户确认不符，请更新选版')
         frames, images, designs = set(), set(), set()
         for key, v in variants.items():
-            if not isinstance(v, dict) or not all(filled(v.get(k)) for k in ('image', 'design', 'action', 'sound')):
-                issues.append(prefix + key + ' 缺图、设计、动作或配声说明')
+            if not isinstance(v, dict) or not all(filled(v.get(k)) for k in ('image', 'design', 'style', 'action', 'sound')):
+                issues.append(prefix + key + ' 缺图、设计、风格、动作或配声说明')
                 continue
             t = v.get('frame_ms')
             if type(t) is not int or not a <= t < b:

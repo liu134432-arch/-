@@ -1,0 +1,236 @@
+--- a/speech/pack.py
++++ b/speech/pack.py
+@@ -125,14 +125,18 @@
+               burn_subtitles=False,caption_review=review,overlays=[],
+               note='主时间轴保持不动。字幕校对后才开启。空镜和动画按毫秒覆盖画面，使用粗剪版原声。')
+     plan['sfx']='auto'
+-    plan['background_music']=False
++    plan['background_music']=False  # enable only after choosing a cleared track
++    plan['music_policy']='按内容选配，配乐时必须另交保留人声、配音和音效的无新增配乐版'
++    plan['music_track_ids']=[]
+     plan['voice_gain_db']=-3.5
+     plan['mute_intervals']=[]
+-    plan['review_notes']=['核对对标字幕','检查读稿区间及转场两端','核对全程原声，配乐留给剪映']
++    plan['review_notes']=['核对对标字幕','检查读稿区间及转场两端','核对全程原声，配乐可选，加配乐时另交无音乐版']
+     plan['style_choice']=None
+     plan['animation_review']=True
+     plan['caption_font_id']=None
+     plan['cover_spec']={'aspect_ratio':'3:4','width':1440,'height':1920}
++    plan['cover_review']='cover-review.json'
++    plan['caption_options']='caption-options.json'
+     plan['account']=account
+     plan['reference_candidates']=[str(p) for p in videos(account,'对标视频')] if account else []
+     plan.update(desktop_layers=[],openfilm_layers=[],authorized_sfx_ids=[],export_desktop=True)
+--- a/speech/test_integrated.py
++++ b/speech/test_integrated.py
+@@ -36,6 +36,9 @@
+             assert modules['director/sources/'+name]['pinned']==item['commit']
+         assert tools['tools']['style_count']==99
+         assert len(load(job/'sound-options.json'))>=1
++        styles=load(job/'caption-options.json')
++        assert len(styles['effects'])>=16 and len(styles['openfilm_text'])>0
++        assert load(job/'cover-review.json')['spec']['aspect_ratio']=='3:4'
+         plan.update(style_choice='UNIT',burn_subtitles=True,sfx='manual',
+                     overlays=[dict(file=art.relative_to(ROOT).as_posix(),role='mg',start_ms=1000,end_ms=2400,fade_in_ms=200,fade_out_ms=200)],
+                     openfilm_layers=[dict(id='of:effect/light-leak',start_ms=150,end_ms=850)])
+@@ -53,7 +56,8 @@
+         scene=opts['template']
+         scene.update(start_ms=1000,end_ms=2400,goal='测试图层',reference='合成测试图',
+                      compared={k:'模拟比较' for k in opts['tools']},reason='仅测试流程',
+-                     choice='direct',user_instruction='测试用例明确直接生成')
++                     choice='direct',user_instruction='测试用例明确直接生成',
++                     confirmed_style='工程蓝图',style_confirmation='测试用例明确选择工程蓝图')
+         review['animations']=[scene]
+         save(director,'review.json',review)
+         save(job,'sfx-plan.json',[dict(id='of:sound/whoosh',role='transition',at_ms=800),
+@@ -75,6 +79,16 @@
+         assert load(first/'desktop-verification.json')['passed']
+         assert load(first/'verification.json')['audio_identical']
+         assert digest(src)==orig
++        bed=page.parent/'assets/test-bed.wav'
++        call('ffmpeg',['-v','error','-n','-f','lavfi','-i','sine=frequency=220:duration=4',bed])
++        music='<section id="wf-music" title="配乐"><audio id="bed" at="0" src="assets/test-bed.wav#t=0,4" volume="0.25"></audio></section>'
++        page.write_bytes(text.replace('</body>',music+'</body>').encode())
++        snapshot=digest(page)
++        paired=pack.render(job,export_current=True)
++        report=load(paired/'delivery.json')
++        assert report['passed'] and report['removed_tracks']==['wf-music'] and digest(page)==snapshot
++        assert pack.audio_hash(first/'desktop-preview.mp4')==pack.audio_hash(paired/'desktop-no-music.mp4')
++        print('PASS: same picture, music only removed, baseline audio preserved',flush=True)
+         changed=text.replace('title="工艺动画"','title="我的修改" locked').replace('title="字幕音效"','title="手动静音" muted')
+         changed=changed.replace('</body>','<section id="hand" hidden><img src="manual.png#t=0,1"></section></body>')
+         page.write_bytes(changed.encode())
+--- a/speech/editable.py
++++ b/speech/editable.py
+@@ -301,17 +301,16 @@
+     return report
+ 
+ 
+-def export(job,out,plan,video):
++def _export_one(job,out,plan,video,folder,target=None):
+     """Render the current desktop file, including hand edits, to an independent destination."""
+     import subprocess
+     from run import probe
+-    folder=desktop.PROJECTS/job.name
+     if folder.resolve()!=folder or out.resolve()!=out or not out.is_relative_to(OUT):
+         raise ValueError('工程输出路径异常')
+     rate=Fraction(video['avg_frame_rate'])
+     page=checked(folder,'film.html')
+     before=digest(page)
+-    dest=out/'desktop-preview.mp4'
++    dest=target or out/'desktop-preview.mp4'
+     if dest.exists():raise ValueError('导出文件已存在')
+     env=dict(os.environ,OF_REVIEW_OUTPUT=str(dest),OF_REVIEW_FPS=str(float(rate)))
+     run=subprocess.run([str(ROOT/'tools/OpenFilm/export-timeline.cmd')],env=env,cwd=folder,
+@@ -327,7 +326,69 @@
+             audio=a['codec_name'],page_unchanged=digest(page)==before,sha256=digest(dest),decoded=True)
+     qa['passed']=bool(qa['page_unchanged'] and abs(ms-plan['duration_ms'])<=1000/float(rate)+5
+                  and abs(float(Fraction(v['avg_frame_rate'])-rate))<.01 and (w,h)==(v['width'],v['height']))
+-    save(out,'desktop-verification.json',qa)
++    save(out,'desktop-verification.json' if target is None else 'no-music-verification.json',qa)
+     if not qa['passed']:raise ValueError('桌面版画幅、帧率、时长或编辑状态变化，请复核')
+     print('桌面时间轴导出',dest)
+     return dest
++
++
++def music_tracks(text, plan):
++    tracks = Sections(text).tracks()
++    ids = set(plan.get('music_track_ids', []))
++    if not ids.issubset(tracks):
++        raise ValueError('手动配乐轨已改名或缺失，请核对 music_track_ids')
++    ids.update(k for k in tracks if re.fullmatch(r'wf-music(?:-\d+)?', k))
++    for k in ids:
++        if not k or k=='source' or k.startswith('@') or k.startswith('wf-') and not re.fullmatch(r'wf-music(?:-\d+)?', k):
++            raise ValueError('只能指定独立音乐轨，不能移除人声、音效或其他工作流轨道')
++        if '<audio' not in tracks[k] or re.search(r'<(?:video|img|iframe|track)\b',tracks[k]):
++            raise ValueError('配乐轨包含其他素材或没有音频，需先分轨')
++    return sorted(ids)
++
++
++def export(job,out,plan,video):
++    """Export the saved desktop state, removing only designated BGM in a disposable copy."""
++    from run import probe, CACHE
++    original=desktop.PROJECTS/job.name
++    if original.resolve()!=original or out.resolve()!=out or not out.is_relative_to(OUT):
++        raise ValueError('工程输出路径异常')
++    page=checked(original,'film.html')
++    before=digest(page)
++    text=page.read_text(encoding='utf-8')
++    keys=music_tracks(text,plan)
++    if not keys:
++        result=_export_one(job,out,plan,video,original)
++        save(out,'delivery.json',dict(master=result.name,removed_tracks=[],review='未检测到指定独立音乐轨。核实原片混音和人工轨道，不能直接认定纯净无音乐。'))
++        return result
++    clean=out/'desktop-no-music.mp4'
++    if clean.exists():raise ValueError('无配乐版已存在，请另建任务')
++    result=_export_one(job,out,plan,video,original)
++    spans=Sections(text).spans
++    for a,b in sorted((spans[k] for k in keys),reverse=True):
++        text=text[:a]+text[b:]
++    with tempfile.TemporaryDirectory(prefix='music-pair-',dir=CACHE) as td:
++        folder=Path(td)/'project'
++        for item in original.rglob('*'):
++            if item.is_symlink() or item.resolve()!=item:
++                raise ValueError('工程含链接，请核对素材目录后再导出双版')
++        shutil.copytree(original,folder)
++        (folder/'film.html').write_bytes(text.encode('utf-8'))
++        temp=Path(td)/'no-bed.mp4'
++        _export_one(job,out,plan,video,folder,temp)
++        call('ffmpeg',['-nostdin','-v','error','-n','-i',result,'-i',temp,'-map','0:v:0','-map','1:a:0',
++                       '-c','copy','-movflags','+faststart',clean])
++    def stream_hash(path,stream,copy):
++        return call('ffmpeg',['-nostdin','-v','error','-xerror','-i',path,'-map',stream,
++            *(['-c','copy'] if copy else []),'-f','hash','-hash','sha256','-']).stdout.strip()
++    meta,v,a=probe(clean)
++    ms=round(float(meta['format']['duration'])*1000)
++    qa=dict(master=result.name,no_added_music=clean.name,removed_tracks=keys,
++            same_picture=stream_hash(result,'0:v:0',True)==stream_hash(clean,'0:v:0',True),
++            audio_differs=stream_hash(result,'0:a:0',False)!=stream_hash(clean,'0:a:0',False),
++            page_unchanged=digest(page)==before,duration_ms=ms,sha256=digest(clean),
++            review='仅移除指定配乐轨。复听原片内嵌声音、手加音乐、对白、旁白和动效。')
++    qa['passed']=qa['same_picture'] and qa['page_unchanged'] and qa['audio_differs'] and abs(ms-plan['duration_ms'])<=1000/float(Fraction(v['avg_frame_rate']))+5
++    save(out,'delivery.json',qa)
++    if not qa['passed']:raise ValueError('双版核验未通过，检查是否静音、画面变更或两版音频一致')
++    print('保留对白与动效的无新增配乐版',clean)
++    return result
+--- a/speech/toolbox.py
++++ b/speech/toolbox.py
+@@ -50,7 +50,7 @@
+                 _,sha,_,path=line.split(maxsplit=3)
+                 if path in modules:modules[path]['pinned']=sha
+     return dict(stages=STAGES,modules=modules,skills=docs,tools=studio.doctor(studio.catalog()),
+-                restrictions=['原片粗剪仅按当次要求','不调用外部付费服务','按对标实帧选图','背景音乐默认关闭','自备素材授权单独核对'])
++                restrictions=['原片粗剪仅按当次要求','不调用外部付费服务','按对标实帧选图','音乐按内容选用，添加时双版交付','自备素材授权单独核对'])
+ 
+ @lru_cache(maxsize=1)
+ def sound_db():
+@@ -147,6 +147,49 @@
+             break
+     return selected,record
+ 
++
++def finishing_options(job,plan,of):
++    """Local metadata only. Never download or approve an asset when building a selection sheet."""
++    bank=ANIM/'typography/caption-fx.json'
++    fx=load(bank) if bank.exists() else []
++    effects=[]
++    for row in fx:
++        slot='字幕/'+row['id']
++        GROUPS[slot]=(row['query'],580 if row['id'] in ('type','karaoke','stagger') else 310)
++        picks=shortlist(slot,plan.get('account'))
++        # Keep a spread of providers, including unconfirmed entries solely for comparison.
++        by_source={}
++        for pick in picks:
++            group=by_source.setdefault(pick['provider'],[])
++            if len(group)<2:group.append(pick)
++        effects.append({**row,'audition_candidates':by_source})
++    save(job,'caption-options.json',dict(effects=effects,
++        openfilm_text=[dict(id=r['id'],name=r['name'],license=r['license'],ready=of_assets.ready(r))
++                       for r in of.values() if r['kind']=='text'],
++        note='剪映同类动作参考。索引匹配不代表试听、授权或选用。需对标实听并复核音效。'))
++    account=plan.get('account')
++    approved=[]
++    past=[]
++    if account in ('工装','家装'):
++        folder=ROOT/'待包装'/account/'封面参考'
++        if folder.is_dir() and folder.resolve()==folder:
++            approved=[p for p in folder.iterdir() if p.is_file() and p.resolve()==p
++                      and p.suffix.lower() in ('.jpg','.jpeg','.webp','.png')]
++        tasks=sorted((ROOT/'outputs').glob('PACK_'+account+'_*'),reverse=True)
++        for task in tasks:
++            if task==job or task.resolve()!=task:continue
++            files=[p for p in task.rglob('*封面*') if p.is_file() and p.resolve()==p and
++                   p.suffix.lower() in ('.jpg','.jpeg','.webp','.png') and
++                   not any(part in ('选图','desktop-history','封面比较') for part in p.relative_to(task).parts)]
++            if files:past.append(max(files,key=lambda p:p.stat().st_mtime))
++            if len(past)>=9:break
++    save(job,'cover-review.json',dict(account=account,spec=plan.get('cover_spec',{}),
++         account_references=[str(p) for p in sorted(approved,key=lambda p:p.stat().st_mtime,reverse=True)],
++         history_candidates=[str(p) for p in past],selected_references=[],frame_ms=None,
++         series_layout=dict(font='',palette='',title_position='',brand='',subject_crop='',margins=''),
++         topic_evidence='',grid_review='',cover_file='',
++         note='按账号和系列筛选。历史输出只作候选，优先用户确认或已发布封面。对照主页缩略图检查统一性和本片事实，无样本则标为待定。'))
++
+ def plan_job(job,plan,entries):
+     references(job,plan)
+     info=inventory()
+@@ -171,7 +214,10 @@
+     info['gl_candidates']=[x['id'] for x in info['gl'] if x['id'] in (['T03','T04'] if compare else ['T01','T02'])]
+     info['rationale']='存在对照内容，优先考虑同机位横向对照' if compare else '先保留原切点，突兀处优先实景覆盖或柔和衔接'
+     info['review_required']=['按同账号对标实帧检查字体、色彩与位置','按对白和实际动作复核音效落点','核对工艺、眼神、授权与响度','保留不加效果选项']
++    info['caption_options']='caption-options.json'
++    info['cover_review']='cover-review.json'
+     save(job,'tool-comparison.json',info)
++    finishing_options(job,plan,of)
+     _,records=choices(plan,entries)
+     save(job,'sound-options.json',records)
+     broll=[]
+@@ -203,7 +249,7 @@
+         options.append(['保留原画','视线自然且表达清楚时避免多余变化，读稿和硬切单独复核'])
+         shortlist_by_time.append(dict(start_ms=ts,end_ms=e['end'],text=e['text'],alternatives=options,
+             caption='已有硬字幕，仅选强调层' if plan.get('embedded') else '比较原生字幕与逐词动效，先看同帧 A/B/C',
+-            soundtrack='先听对白，默认无配乐，核对 sound-options.json'))
++            soundtrack='先听对白，可配乐并同时交付无音乐版，核对 sound-options.json'))
+     save(job,'scene-options.json',shortlist_by_time)
+ 
+ 

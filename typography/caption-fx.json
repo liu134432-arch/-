@@ -1,0 +1,114 @@
+[
+  {
+    "id": "rise",
+    "name": "柔和上浮",
+    "use": "人物开场",
+    "sound": "轻气流",
+    "query": "air|soft whoosh|轻扫|气流"
+  },
+  {
+    "id": "wipe",
+    "name": "横向擦入",
+    "use": "前后对照",
+    "sound": "短扫",
+    "query": "wipe|swish|whoosh|划过|呼呼"
+  },
+  {
+    "id": "type",
+    "name": "打字显现",
+    "use": "图纸备注",
+    "sound": "短打字组",
+    "query": "typing|keyboard|typewriter|打字|键盘"
+  },
+  {
+    "id": "split",
+    "name": "中间展开",
+    "use": "矛盾揭示",
+    "sound": "纸张展开",
+    "query": "paper|unfold|纸张|翻页"
+  },
+  {
+    "id": "roll",
+    "name": "翻牌入位",
+    "use": "工期节点",
+    "sound": "翻牌卡扣",
+    "query": "flip|switch|卡扣|翻牌"
+  },
+  {
+    "id": "stagger",
+    "name": "逐字起落",
+    "use": "短句节拍",
+    "sound": "连续轻拍",
+    "query": "tap|tick|轻拍|敲击"
+  },
+  {
+    "id": "karaoke",
+    "name": "跟读填色",
+    "use": "原理解释",
+    "sound": "细扫",
+    "query": "sweep|soft whoosh|滑动|轻扫"
+  },
+  {
+    "id": "pill",
+    "name": "滑入底色",
+    "use": "重点名词",
+    "sound": "短弹音",
+    "query": "pop|bubble|气泡|弹出"
+  },
+  {
+    "id": "bracket",
+    "name": "两侧聚焦",
+    "use": "关键部位",
+    "sound": "对焦锁定",
+    "query": "focus|shutter|click|快门|对焦"
+  },
+  {
+    "id": "stamp",
+    "name": "落印强调",
+    "use": "验收结果",
+    "sound": "干落点",
+    "query": "stamp|impact|thump|盖章|重击"
+  },
+  {
+    "id": "line",
+    "name": "手绘划线",
+    "use": "尺寸读数",
+    "sound": "尺划或笔划",
+    "query": "pencil|marker|scribble|写字|划线"
+  },
+  {
+    "id": "pulse",
+    "name": "重音回弹",
+    "use": "反问转折",
+    "sound": "轻弹回落",
+    "query": "boing|bounce|pop|弹簧|弹跳"
+  },
+  {
+    "id": "zoom",
+    "name": "推近定格",
+    "use": "结论落点",
+    "sound": "收束短冲",
+    "query": "hit|knock|撞击|敲打"
+  },
+  {
+    "id": "ticks",
+    "name": "刻度延伸",
+    "use": "测量位置",
+    "sound": "机械短齿",
+    "query": "ratchet|mechanical|gear|机械|齿轮"
+  },
+  {
+    "id": "glint",
+    "name": "高光掠过",
+    "use": "材质亮点",
+    "sound": "清亮点音",
+    "query": "chime|shine|ding|清脆|叮"
+  },
+  {
+    "id": "flag",
+    "name": "标签滑出",
+    "use": "工序提示",
+    "sound": "短拉扣",
+    "query": "zip|slide|拉链|滑动"
+  }
+]

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>口播字体库</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#142f29;font:15px/1.55 "Microsoft YaHei",sans-serif}main{max-width:1080px;margin:auto;padding:0 20px 50px}header{position:sticky;top:0;background:#f5f6f2;padding:22px 0 14px}h1{font-size:26px;margin:0 0 6px}p,small{color:#536863;margin:0 0 12px}input,button{border:1px solid #cdd9ce;border-radius:10px;background:white;color:inherit;font:inherit;padding:10px 14px}input{min-width:0;flex:1}button{cursor:pointer}button:hover{background:#e2f3e6}button:disabled{opacity:.4}div,nav,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{margin-top:12px}article{background:white;border-radius:14px;margin:12px 0;padding:18px 22px}section{justify-content:space-between}strong{font-size:17px}aside{font-size:48px;line-height:1.5;overflow-wrap:anywhere;padding:10px 0;color:#192024}span{color:#91601a}#txt{flex:1.7}label{white-space:nowrap}#status{flex:1}code{font-size:14px}
+</style>
+<main><header><h1>口播字体库</h1><p>输入标题试排，复制编号即可指定字体。标注阿里平台可用的字体已隔离。商用前请核对原包说明。</p>
+<div><input type="search" id="q" placeholder="搜索字体名、字重或编号"><input id="txt" aria-label="试排文字" maxlength="80" value="护栏工厂 · 楼梯扶手 1.2 米"><label><input type="checkbox" id="cn" checked> 常用字齐全</label></div>
+<nav><small id="status"></small><button id="prev">上一页</button><button id="next">下一页</button></nav></header><main id="grid"></main></main>
+<script>
+const db=__FONTS__, $=s=>document.getElementById(s)
+let page=0,active=[]
+function el(tag,txt){const n=document.createElement(tag);n.textContent=txt;return n}
+function draw(){
+ const words=$('q').value.toLowerCase().trim().split(/\s+/)
+ const matches=db.filter(r=>(!$('cn').checked||!r.missing)&&words.every(w=>r.search.includes(w)))
+ const pages=Math.max(1,Math.ceil(matches.length/6));page=Math.min(page,pages-1)
+ $('status').textContent=matches.length+' 项可试排 · 第 '+(page+1)+' / '+pages+' 页 · 常用字按护栏口播样本检查'
+ $('prev').disabled=page===0;$('next').disabled=page+1===pages
+ $('grid').replaceChildren();active.forEach(f=>document.fonts.delete(f));active=[]
+ for(const r of matches.slice(page*6,page*6+6)){
+  const a=el('article',''),top=el('section',''),sample=el('aside','加载中…'),btn=el('button','复制编号')
+  top.append(el('strong',r.name),el('code',r.id),btn)
+  btn.onclick=async()=>{try{await navigator.clipboard.writeText(r.id);btn.textContent='已复制'}catch{prompt('复制编号',r.id)}}
+  a.append(top,el('small',r.source+' · '+r.ps),sample);if(r.missing)a.append(el('span','样本缺字 '+r.missing+'，其他字体可能补字'))
+  $('grid').append(a)
+  const f=new FontFace(r.id,'url("../'+r.file+'")')
+  f.load().then(()=>{if(!a.isConnected)return;active.push(f);document.fonts.add(f);sample.style.fontFamily=r.id;sample.textContent=$('txt').value||'护栏工厂'}).catch(()=>sample.textContent='此字体无法加载')
+ }
+}
+$('txt').oninput=()=>{for(const x of document.querySelectorAll('aside'))x.textContent=$('txt').value||'护栏工厂'}
+$('q').oninput=$('cn').onchange=()=>{page=0;draw()}
+$('prev').onclick=()=>{page--;draw();scrollTo(0,0)};$('next').onclick=()=>{page++;draw();scrollTo(0,0)};draw()
+</script></html>

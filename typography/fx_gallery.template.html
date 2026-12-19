@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>口播字幕 · 动效与配声</title>
+<style>
+*{box-sizing:border-box}body{background:#101518;color:#e8eeeb;font:15px/1.55 "Microsoft YaHei",sans-serif;margin:0}main{width:min(1020px,94%);margin:auto;padding:35px 0}
+header,footer,.bar{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;align-items:center}
+h1{font-size:27px;margin:5px 0 20px}small{color:#93aaa8;letter-spacing:1px}section{background:#1b2329;border-radius:16px;padding:18px;margin-bottom:16px}
+#stage{border-radius:9px;background:linear-gradient(135deg,#253e48,#121d26);overflow:hidden}canvas{width:100%;display:block}input,button{font:inherit;color:inherit;background:#28353c;border:1px solid #42515a;border-radius:9px;padding:10px 14px}
+button{cursor:pointer}button:hover{border-color:#b1d4c7}input{width:min(420px,100%)}#items{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:18px 0 24px}
+#items button{display:grid;grid-template-columns:32px 1fr;align-items:center;text-align:left;padding:12px 9px}#items button span{grid-column:2;color:#b6c7c8;font-size:12px}b{color:#f6c55e}
+#items button.active{background:#294642;border-color:#63d2b1}#play{background:#91e1bc;color:#0e2323;font-weight:bold}#info{color:#f2cc7d;margin:14px 0;font-size:14px}.bar{margin-top:16px}footer{font-size:13px;color:#9aacb1}label{white-space:nowrap}
+@media(max-width:700px){#items{grid-template-columns:repeat(2,1fr)}h1{font-size:22px}main{padding-top:14px}section{padding:10px}}
+</style>
+<main><header><div><small>龙诚御　/　口播剪辑工作站</small><h1>字幕动效与音效试听</h1></div><label><input type="checkbox" id="sound" checked style="width:auto"> 试听配声</label></header>
+<section><div id="stage"><canvas width="1440" height="360"></canvas></div>
+<div id="info"></div><div class="bar"><input id="words" maxlength="32" value="先确认*完成面*再量高度" aria-label="预览文案"><button id="play">重播动效与配声</button></div>
+<small>编辑文案，用两个星号标记一个重点词。选择下方动效即可试听。</small></section>
+<div id="items"></div>
+<footer>离线试听　·　SFX Kit / CC0　·　音效仅作选型示范，实际配声按本片动作和人声重新选择。</footer></main>
+<script>
+/*CODE*/
+const rows=/*DATA*/,files=/*AUDIO*/,el=id=>document.getElementById(id),g=document.querySelector('canvas').getContext('2d')
+let current=0,raf,ctx,src
+g.scale(2,2);g.translate(0,-272)
+function frame(t){
+ g.clearRect(0,272,720,180)
+ const text=el('words').value||'确认*完成面*'
+ const marked=text.split('*').length===3?text:text.replaceAll('*','')
+ captionFX(g,[0,2,marked,.48,rows[current].id],t,'"Microsoft YaHei",sans-serif','"Microsoft YaHei",sans-serif','#ffcf57')
+}
+let token=0
+async function play(index){
+ current=index
+ const row=rows[index],mine=++token
+ cancelAnimationFrame(raf)
+ if(src){src.stop();src=null}
+ document.querySelectorAll('#items button').forEach((b,i)=>b.classList.toggle('active',i===index))
+ el('info').textContent=row.name+'　/　'+row.use+'　·　'+row.sound+'　/　'+row.sample
+ let tag=0
+ if(el('sound').checked)try{
+   ctx=ctx||new AudioContext();await ctx.resume()
+   const raw=Uint8Array.from(atob(files[row.sample].split(',')[1]),c=>c.charCodeAt(0))
+   const clip=await ctx.decodeAudioData(raw.buffer)
+   if(mine!==token)return
+   src=ctx.createBufferSource();src.buffer=clip;const gain=ctx.createGain()
+   gain.gain.value=Math.min(.6,Math.pow(10,row.level/20));src.connect(gain);gain.connect(ctx.destination)
+   const accent=el('words').value.split('*').length===3&&index>=6&&index!==12
+   tag=Math.max(0,row.sync-(accent?480:0))
+   src.start(ctx.currentTime+Math.max(0,((accent?480:0)-row.sync)/1000))
+ }catch(e){el('info').textContent+='　声音加载失败'}
+ const start=performance.now()+tag
+ function step(now){let t=Math.max(0,(now-start)/1000);frame(t);if(t<1.2)raf=requestAnimationFrame(step)}
+ raf=requestAnimationFrame(step)
+}
+rows.forEach((row,i)=>{
+ const b=document.createElement('button');b.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b>'+row.name+'<span>'+row.sound+'</span>'
+ b.onclick=()=>play(i);el('items').append(b)
+})
+el('words').oninput=()=>frame(1.4)
+el('play').onclick=()=>play(current)
+el('sound').onchange=()=>{if(src&&!el('sound').checked){src.stop();src=null}}
+el('items').firstChild.className='active'
+el('info').textContent='选择动效，比较动作与声音的落点'
+frame(1.2)
+</script></html>

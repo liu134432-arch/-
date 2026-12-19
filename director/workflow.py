@@ -174,6 +174,10 @@ def report(data):
     parts += ['', '## 工作顺序', '']
     for key, step in data['steps'].items():
         parts += [f"- {step['step']}（{key}）　{step['action']}"]
+    parts += ['', '## 字幕、音乐与账号封面', '',
+              '按同账号对标核对字幕动作与发音。包装任务读取 caption-options.json，实际试听并记录每个动态事件。',
+              '配乐按内容选用，独立成轨。加音乐时交付配乐版和无新增配乐版，复听对白、旁白及音效一致。',
+              '查看 cover-review.json，核对同账号系列字形、配色、布局和本片实物。按 3:4 缩略图并排检查。']
     parts += ['', '## 画面和声音候选', '', '|区间 ms|原话|画面建议|仅在有动作时配声|','|---|---|---|---|']
     for s in data['shots']:
         fields = [f"{s['start_ms']}–{s['end_ms']}", s['text'], s['picture'], s['sound_if_animated'] or '保持原声']

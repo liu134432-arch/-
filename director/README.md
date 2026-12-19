@@ -1,5 +1,7 @@
 # 口播剪辑工作流
 
+[完整剪辑规则](剪辑工作流总清单.md) · [执行手册与更新说明](rules/README.md)
+
 适合已经由剪辑师完成粗剪的工装和家装短视频。Python 3.10 以上即可生成审片单，无需网络、模型密钥或第三方 Python 包。请从本仓库根目录运行。
 
 ~~~powershell
@@ -64,8 +66,9 @@ audit 不会自动发现未记录的动作，也不验证许可真伪。仍需�
 |start_ms、end_ms、goal|本片区间和要解释的问题，同一设计覆盖连续多项时可合并|
 |reference|同账号参考片、时间点和可见或可听的依据。缺失时记录局限|
 |compared|逐个写明五种工具的适用性、实际查阅或测试情况及取舍|
-|variants|A、B、C 各填同一个 frame_ms、相对 director 目录的效果图 image、设计 design、动作 action 和拟配声 sound。可增加更多方案|
+|variants|A、B、C 各填同一个 frame_ms、相对 director 目录的效果图 image、设计 design、风格名 style、动作 action 和拟配声 sound。可增加更多方案|
 |choice、user_instruction、reason|选定字母、当次确认原话和采用理由。只有明确要求直接生成时使用 direct 并记录原指令|
+|confirmed_style、style_confirmation|每个动画段分别记录采用的风格名和用户确认或明确授权代选的原话。所选版的 style 与 confirmed_style 一致。direct 也要有风格记录|
 |renderer、evidence|实际生成与合成工具、实际脚本或工程分轨证据。只有参考时写入 compared|
 
 包装任务同时在 packaging.json 的 style_choice 字符串内记下各段选择。图层 role 使用 mg 或 animation 标识动画。工作站新任务在同步与渲染前检查已登记方案和标识为动画的区间。旧工程和导出已有手工编辑沿用原流程。自定义制作前主动运行同一项检查，最后运行 audit。检查只能验证填报、时间点、图片路径和文件内容是否重复，无法鉴定原帧、判断用户真实意图或确认实际渲染。需人工逐项核实。

@@ -68,7 +68,7 @@ class TestWorkflow(unittest.TestCase):
         # Three stand-in image files exercise paths and duplicate detection only.
         for label, v in scene['variants'].items():
             (self.dest/(label+'.png')).write_bytes(label.encode())
-            v.update(image=label+'.png', frame_ms=400, design='设计'+label, action='揭示', sound='短扫')
+            v.update(image=label+'.png', frame_ms=400, design='设计'+label, style='风格'+label, action='揭示', sound='短扫')
         review['animations'] = [scene]
         plan = dict(duration_ms=2200, overlays=[dict(role='mg',start_ms=0,end_ms=1000)])
         def run():
@@ -77,6 +77,12 @@ class TestWorkflow(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'等待用户选版'):
             run()
         scene.update(user_instruction='本片开场选B', choice='B')
+        with self.assertRaisesRegex(ValueError,'待用户确认动画生成风格'):
+            run()
+        scene.update(confirmed_style='风格A',style_confirmation='测试指定风格A')
+        with self.assertRaisesRegex(ValueError,'确认不符'):
+            run()
+        scene.update(confirmed_style='风格B',style_confirmation='测试指定风格B')
         run()
         v['frame_ms'] = 500
         with self.assertRaisesRegex(ValueError,'同一时间点'):
