@@ -1,0 +1,255 @@
+--- a/speech/pack.py
++++ b/speech/pack.py
+@@ -159,6 +159,8 @@
+     try:
+         from animation.director.workflow import on_pack_ready
+         on_pack_ready(out)
++        from video_control import snapshot
++        snapshot(out)
+         print('已生成审片单，需结合实帧、原声和同账号对标复核。',out/'director')
+     except (ImportError, OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+         print('审片单未生成，请先核对指南和任务输入。',exc,file=sys.stderr)
+--- /dev/null
++++ b/speech/video_control.py
+@@ -0,0 +1,162 @@
++"""Read account preferences and the current PACK state without launching an editor."""
++import argparse
++from contextlib import closing
++from datetime import datetime
++import json
++from pathlib import Path
++import sqlite3
++
++ROOT = Path(__file__).resolve().parents[1]
++SCOPES = ('通用', '工装', '家装', '投流')
++TOPICS = ('开场','字幕','镜头','动画','音效','配乐','配音','封面','交付','其他')
++
++
++def read(path):
++    return json.loads(path.read_text(encoding='utf-8-sig'))
++
++
++def clean(text):
++    if not isinstance(text, str) or not text.strip() or len(text.strip()) > 500:
++        raise ValueError('请使用 1 到 500 字的明确偏好或确认原话')
++    return ' '.join(text.split())
++
++
++class Preferences:
++    def __init__(self, root=ROOT):
++        self.file = root/'工作流设置'/'剪辑偏好.sqlite3'
++        if self.file.resolve()!=self.file:
++            raise ValueError('偏好存储目录不能使用链接')
++
++    def history(self, scope=None):
++        if scope is not None and scope not in SCOPES:
++            raise ValueError('未知账号范围')
++        if not self.file.is_file():
++            return []
++        with closing(sqlite3.connect(self.file.as_uri()+'?mode=ro',uri=True)) as db:
++            db.row_factory=sqlite3.Row
++            return [dict(x) for x in db.execute(
++                'SELECT * FROM edits WHERE (? IS NULL OR scope=?) ORDER BY id',(scope,scope))]
++
++    def current(self, account):
++        if account not in (*SCOPES,None,'待核对'):
++            raise ValueError('未知账号范围')
++        state={}
++        for row in self.history():
++            if row['scope'] in ('通用',account):
++                state[row['scope'],row['topic'],row['key']]=row
++        active={}
++        for scope in dict.fromkeys(('通用',account)):
++            for (s,t,k),row in state.items():
++                if s==scope and row['value'] is not None:
++                    active[t,k]=row
++        return [{k:r[k] for k in ('id','scope','topic','key','value')} for r in active.values()]
++
++    def change(self, scope, topic, key, quote, value=None, undo=False):
++        if scope not in SCOPES or topic not in TOPICS:
++            raise ValueError('请明确已获授权的范围及主题')
++        key,quote=clean(key),clean(quote)
++        if not undo:
++            value=clean(value)
++        self.file.parent.mkdir(exist_ok=True)
++        with closing(sqlite3.connect(self.file)) as db, db:
++            db.execute('BEGIN IMMEDIATE')
++            db.execute('''CREATE TABLE IF NOT EXISTS edits (
++                id INTEGER PRIMARY KEY, time TEXT, scope TEXT, topic TEXT, key TEXT, value TEXT,
++                confirmation TEXT, previous INTEGER, restored_from INTEGER)''')
++            last=db.execute('SELECT id,value,previous FROM edits WHERE scope=? AND topic=? AND key=? ORDER BY id DESC LIMIT 1',
++                            (scope,topic,key)).fetchone()
++            previous=last[0] if last else None
++            restored=None
++            if undo:
++                if not last or last[1] is None:
++                    raise ValueError('该范围下没有可撤回的偏好')
++                head=db.execute('SELECT restored_from FROM edits WHERE id=?',(previous,)).fetchone()[0] or previous
++                restored=db.execute('SELECT previous FROM edits WHERE id=?',(head,)).fetchone()[0]
++                value=db.execute('SELECT value FROM edits WHERE id=?',(restored,)).fetchone()[0] if restored else None
++            elif last and last[1]==value:
++                return last[0]
++            return db.execute('INSERT INTO edits(time,scope,topic,key,value,confirmation,previous,restored_from) VALUES(?,?,?,?,?,?,?,?)',
++                (datetime.now().astimezone().isoformat(timespec='seconds'),scope,topic,key,value,quote,previous,restored)).lastrowid
++
++
++def snapshot(job, store=None):
++    plan=read(job/'packaging.json')
++    account=plan.get('account')
++    rows=(store or Preferences()).current(account)
++    payload=dict(account=account,preferences=rows)
++    dest=job/'director'
++    with (dest/'preferences.json').open('x',encoding='utf-8') as fp:
++        json.dump(payload,fp,ensure_ascii=False,indent=2)
++    notes=['','## 本片适用的已确认偏好','',
++           '仅作审片依据。当前指令、素材许可及本片选版优先。禁止据此自动改轨或沿用历史授权。','']
++    notes.extend(f"- {x['scope']} · {x['topic']} · {x['key']}　{x['value']}" for x in rows)
++    if not rows:
++        notes.append('暂无额外长期偏好，沿用当前项目规则。')
++    with (dest/'审片单.md').open('a',encoding='utf-8') as fp:
++        fp.write('\n'.join(notes)+'\n')
++    return payload
++
++
++def status(job,root=ROOT):
++    job=Path(job).resolve(strict=True)
++    if job.parent!=(root/'outputs').resolve() or not job.name.startswith('PACK_'):
++        raise ValueError('请选择当前项目 outputs 中的 PACK_ 任务')
++    plan=read(job/'packaging.json')
++    dest=job/'director'
++    state=dict(job=job.name,account=plan.get('account'),style_choice=plan.get('style_choice'),
++               preferences=Preferences(root).current(plan.get('account')),
++               music=plan.get('background_music'),missing=[],pending=[])
++    for name in ('tool-comparison.json','reference-review.json','scene-options.json','broll-plan.json',
++                 'asset-options.json','sound-options.json','review-notes.json','caption-options.json',
++                 'cover-review.json','director/审片单.md','director/plan.json','director/animation-options.json',
++                 'director/review.json'):
++        if not (job/name).is_file():
++            state['missing'].append(name)
++    if not str(plan.get('style_choice') or '').strip():
++        state['pending'].append('等待本片画面选版')
++    if not (dest/'review.json').is_file():
++        state['pending'].append('缺少审片记录，请核对现有版本和已确认范围，不能推断已通过')
++    if (dest/'review.json').is_file():
++        import sys
++        if str(root) not in sys.path:sys.path.insert(0,str(root))
++        from animation.director.motion import before_render
++        try:
++            before_render(job,plan)
++        except (OSError,KeyError,TypeError,ValueError) as e:
++            state['pending'].append(str(e))
++    if (dest/'preferences.json').is_file():
++        state['preferences_changed']=read(dest/'preferences.json')['preferences']!=state['preferences']
++    if (job/'desktop-sync.json').exists():
++        state['protected']=read(job/'desktop-sync.json').get('protected',[])
++    state['notice']='结果只反映记录，仍需核对实际对标、授权、用户选择、工程手改、画面、声音和封面。'
++    return state
++
++
++def main():
++    parser=argparse.ArgumentParser(description=__doc__)
++    sub=parser.add_subparsers(dest='cmd',required=True)
++    sub.add_parser('status').add_argument('job',type=Path)
++    for name in ('show','history','remember','undo'):
++        p=sub.add_parser(name)
++        p.add_argument('scope',choices=SCOPES)
++        if name in ('remember','undo'):
++            p.add_argument('topic',choices=TOPICS)
++            p.add_argument('key')
++            if name=='remember':p.add_argument('value')
++            p.add_argument('--confirmed',required=True,help='仅记录明确要求长期保存或撤回的原话')
++    args=parser.parse_args()
++    store=Preferences()
++    try:
++        if args.cmd=='status':result=status(args.job)
++        elif args.cmd=='show':result=store.current(args.scope)
++        elif args.cmd=='history':result=store.history(args.scope)
++        else:
++            changed=store.change(args.scope,args.topic,args.key,args.confirmed,getattr(args,'value',None),args.cmd=='undo')
++            result=dict(version=changed,preferences=store.current(args.scope))
++        print(json.dumps(result,ensure_ascii=False,indent=2))
++    except (ValueError,KeyError,OSError,sqlite3.Error) as err:
++        parser.error(str(err))
++
++
++if __name__=='__main__':
++    main()
+--- /dev/null
++++ b/speech/test_video_control.py
+@@ -0,0 +1,76 @@
++"""Isolated checks. Do not create real feedback or open a desktop window."""
++from pathlib import Path
++import json
++import tempfile
++import unittest
++from unittest.mock import patch
++import video_control as c
++import pack
++
++class ControlTests(unittest.TestCase):
++    def setUp(self):
++        tmp=tempfile.TemporaryDirectory(dir=c.ROOT/'cache')
++        self.addCleanup(tmp.cleanup)
++        self.root=Path(tmp.name).resolve()
++        self.store=c.Preferences(self.root)
++        self.job=self.root/'outputs'/'PACK_isolated'
++        self.job.mkdir(parents=True)
++
++    def test_scopes(self):
++        s=self.store
++        self.assertEqual(s.current('工装'),[])
++        self.assertFalse(s.file.exists())
++        s.change('通用','字幕','字重','测试全局','常规')
++        s.change('工装','字幕','字重','测试工装','中粗')
++        self.assertEqual(s.current('工装')[0]['value'],'中粗')
++        self.assertEqual(s.current('家装')[0]['value'],'常规')
++        self.assertEqual(s.current(None)[0]['value'],'常规')
++        self.assertEqual(s.current('投流')[0]['value'],'常规')
++        s.change('工装','字幕','字重','撤回测试',undo=True)
++        self.assertEqual(s.current('工装')[0]['value'],'常规')
++
++    def test_undo_and_reopen(self):
++        s=self.store
++        for value in ('甲','乙','丙','丙'):
++            s.change('家装','开场','镜头','测试更新',value)
++        self.assertEqual(len(s.history('家装')),3)
++        for expected in ('乙','甲',None):
++            s.change('家装','开场','镜头','测试撤回',undo=True)
++            rows=c.Preferences(self.root).current('家装')
++            self.assertEqual(rows[0]['value'] if rows else None,expected)
++        with self.assertRaises(ValueError):s.change('家装','开场','镜头','撤回测试',undo=True)
++        self.assertEqual(len(s.history('家装')),6)
++
++    def test_boundaries(self):
++        with self.assertRaises(ValueError):self.store.change('工装','字幕','字重','','粗')
++        with self.assertRaises(ValueError):self.store.change('测试','动画','主色','测试','蓝')
++        with self.assertRaises(ValueError):c.status(self.root,self.root)
++
++    def test_prepare_and_current_job(self):
++        s=self.store
++        s.change('工装','开场','第一声','授权测试','测试短音')
++        s.change('家装','开场','第一声','授权测试','测试留白')
++        src=self.root/'input.mp4'
++        src.with_suffix('.srt').write_text('1\n00:00:00,000 --> 00:00:01,500\n按图纸做的\n',encoding='utf8')
++        with patch.multiple(pack,choose=lambda *args:src,account_of=lambda *args:'工装',digest=lambda *args:'fake',
++              probe=lambda *args:({'format':{'duration':'2'}},{},{}),folder=lambda *args:self.job,
++              videos=lambda *args:[],write_notes=lambda *args:None,CACHE=self.root),patch.object(pack.openfilm_desktop,'attach'),patch.object(pack.toolbox,'plan_job'),patch.object(c,'Preferences',return_value=s):
++            pack.prepare()
++        dest=self.job/'director'
++        text=(dest/'审片单.md').read_text(encoding='utf8')
++        self.assertIn('测试短音',text)
++        self.assertNotIn('测试留白',text)
++        review=c.read(dest/'review.json')
++        review['feedback']='只改这一条'
++        (dest/'review.json').write_text(json.dumps(review),encoding='utf8')
++        self.assertEqual(len(s.history('工装')),1)
++        state=c.status(self.job,self.root)
++        self.assertIn('等待本片画面选版',state['pending'])
++        self.assertFalse(state['preferences_changed'])
++        s.change('工装','开场','第一声','测试修改','测试新版本')
++        self.assertTrue(c.status(self.job,self.root)['preferences_changed'])
++        self.assertEqual(text,(dest/'审片单.md').read_text(encoding='utf8'))
++        self.assertEqual(c.read(dest/'review.json')['feedback'],'只改这一条')
++
++if __name__=='__main__':
++    unittest.main()

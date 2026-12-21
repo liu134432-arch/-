@@ -1,5 +1,7 @@
 # 口播动画工作台
 
+[护栏视频剪辑总控](video-control/SKILL.md) · [工作站调用目录](director/rules/剪辑总控.md)
+
 [完整剪辑规则](director/剪辑工作流总清单.md) · [执行手册与更新说明](director/rules/README.md)
 
 [口播剪辑集合工作流](director/README.md) 汇集六个项目，支持离线生成开场、画面、配声审片单和复核记录。

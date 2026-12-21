@@ -1,5 +1,7 @@
 # 口播剪辑工作流
 
+[护栏视频剪辑总控](../video-control/SKILL.md) · [工作站调用目录](rules/剪辑总控.md)
+
 [完整剪辑规则](剪辑工作流总清单.md) · [执行手册与更新说明](rules/README.md)
 
 适合已经由剪辑师完成粗剪的工装和家装短视频。Python 3.10 以上即可生成审片单，无需网络、模型密钥或第三方 Python 包。请从本仓库根目录运行。
@@ -19,7 +21,9 @@ python director/test_workflow.py
 
 ~~~python
 from animation.director.workflow import on_pack_ready
+from video_control import snapshot
 on_pack_ready(out)
+snapshot(out)
 ~~~
 
 按 [SKILL.md](SKILL.md) 结合实片工作。现有桌面工程、Charles、Lemo、GL、字幕、音效库和原有选图流程继续使用。程序仅从时间码和已有记录生成建议，不会剪视频、打开云端工具、代替实际试听或擅自向 OpenFilm 写轨道。素材、任务和个人设置均不随仓库发布。

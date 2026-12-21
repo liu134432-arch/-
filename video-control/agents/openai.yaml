@@ -1,0 +1,4 @@
+interface:
+  display_name: "护栏视频剪辑总控"
+  short_description: "统筹工装、家装视频包装与回改，按账号复用已确认的剪辑偏好"
+  default_prompt: "用 $manage-fence-video 读取当前账号的已确认偏好，检查粗剪和对标，开始包装并先给我分段选图。"
